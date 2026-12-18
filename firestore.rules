@@ -1,0 +1,315 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Bootstrapped central Owner identified by verified email (no DB lookup needed)
+    function isRootOwner() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'nirwaniryansah@gmail.com';
+    }
+
+    // Bootstrapped APK Administrators identified by verified email (safe for allow list)
+    function isDesignatedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email in [
+               'inspeksibillet@gmail.com',
+               'nirwaniriyansyah015@gmail.com'
+             ];
+    }
+
+    // Safe central list check using auth token claims only (never calls get()/exists())
+    function hasCentralListAccess() {
+      return isRootOwner() || isDesignatedAdmin();
+    }
+
+    // Delegated Administrators stored in /admins/{uid} or designated emails (never call exists() in allow list)
+    function isAdmin() {
+      return isDesignatedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidShift(shift) {
+      return shift is string && shift in ['PAGI', 'SIANG', 'MALAM'];
+    }
+
+    function isValidEmployeeProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 30 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+             data.workArea is string && data.workArea.size() >= 1 && data.workArea.size() <= 80 &&
+             isValidShift(data.shift) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminMember(data, adminUid) {
+      return data.uid is string && data.uid == adminUid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.role is string && data.role in ['OWNER', 'ADMIN'] &&
+             data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHazardCategory(cat) {
+      return cat is string && cat in [
+        'MEKANIS', 'LISTRIK', 'KIMIA', 'KETINGGIAN',
+        'KEBAKARAN', 'APD', 'ERGONOMI', 'LINGKUNGAN'
+      ];
+    }
+
+    function isValidRiskLevel(level) {
+      return level is string && level in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+    }
+
+    function isValidHazardStatus(status) {
+      return status is string && status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'];
+    }
+
+    function isValidSourceType(sourceType) {
+      return sourceType is string && sourceType in ['CAMERA_AI', 'GALLERY_AI', 'MANUAL'];
+    }
+
+    function isValidHazardReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80 &&
+             data.areaName is string && data.areaName.size() >= 1 && data.areaName.size() <= 80 &&
+             data.hazardTitle is string && data.hazardTitle.size() >= 1 && data.hazardTitle.size() <= 120 &&
+             isValidHazardCategory(data.hazardCategory) &&
+             isValidRiskLevel(data.riskLevel) &&
+             data.detectedHazards is list &&
+             data.detectedHazards.size() <= 10 &&
+             (data.detectedHazards.size() == 0 || (data.detectedHazards[0] is string && data.detectedHazards[0].size() <= 200)) &&
+             data.ppeCompliance is string && data.ppeCompliance.size() >= 1 && data.ppeCompliance.size() <= 300 &&
+             data.recommendedAction is string && data.recommendedAction.size() >= 1 && data.recommendedAction.size() <= 600 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidHazardStatus(data.status) &&
+             (!('resolutionNote' in data) || (data.resolutionNote is string && data.resolutionNote.size() <= 500)) &&
+             isValidSourceType(data.sourceType) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFitStatus(status) {
+      return status is string && status in ['FIT', 'OBSERVATION', 'UNFIT'];
+    }
+
+    function isValidHealthReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 80 &&
+             data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 30 &&
+             data.workArea is string && data.workArea.size() >= 1 && data.workArea.size() <= 80 &&
+             isValidShift(data.shift) &&
+             isValidFitStatus(data.fitStatus) &&
+             (data.bodyTempCelsius is float || data.bodyTempCelsius is int) &&
+             data.bodyTempCelsius >= 34.0 && data.bodyTempCelsius <= 43.0 &&
+             data.fatigueLevel is int && data.fatigueLevel >= 1 && data.fatigueLevel <= 5 &&
+             data.heartRateBpm is int && data.heartRateBpm >= 40 && data.heartRateBpm <= 220 &&
+             data.symptoms is list &&
+             data.symptoms.size() <= 12 &&
+             (data.symptoms.size() == 0 || (data.symptoms[0] is string && data.symptoms[0].size() <= 80)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             (!('aiGuidance' in data) || (data.aiGuidance is string && data.aiGuidance.size() <= 800)) &&
+             data.reviewed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (
+        isRootOwner() ||
+        isAdmin() ||
+        (isSignedIn() && request.auth.uid == userId)
+      );
+      allow list: if hasCentralListAccess() || (isSignedIn() && request.auth.uid == userId);
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'employeeCode', 'department', 'workArea', 'shift', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'employeeCode', 'department', 'workArea', 'shift', 'createdAt', 'updatedAt']) &&
+                       isValidEmployeeProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidEmployeeProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'employeeCode', 'department', 'workArea', 'shift', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && (
+        isRootOwner() ||
+        (isSignedIn() && request.auth.uid == userId)
+      );
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (
+        isRootOwner() ||
+        isDesignatedAdmin() ||
+        (isSignedIn() && request.auth.uid == adminUid)
+      );
+      allow list: if hasCentralListAccess();
+
+      allow create: if isRootOwner() &&
+                       isValidId(adminUid) &&
+                       incoming().addedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['uid', 'displayName', 'role', 'addedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'displayName', 'email', 'role', 'addedByUid', 'createdAt', 'updatedAt']) &&
+                       isValidAdminMember(incoming(), adminUid);
+
+      allow update: if isRootOwner() &&
+                       isValidId(adminUid) &&
+                       incoming().uid == existing().uid &&
+                       incoming().addedByUid == existing().addedByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAdminMember(incoming(), adminUid) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'updatedAt']);
+
+      allow delete: if isRootOwner() && isValidId(adminUid);
+    }
+
+    match /hazard_reports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isRootOwner() ||
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if hasCentralListAccess() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'reporterName', 'areaName', 'hazardTitle',
+                         'hazardCategory', 'riskLevel', 'detectedHazards',
+                         'ppeCompliance', 'recommendedAction', 'status',
+                         'sourceType', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'reporterName', 'areaName', 'hazardTitle',
+                         'hazardCategory', 'riskLevel', 'detectedHazards',
+                         'ppeCompliance', 'recommendedAction', 'notes', 'status',
+                         'resolutionNote', 'sourceType', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().status == 'OPEN' &&
+                       isValidHazardReport(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       (isRootOwner() || isAdmin() || existing().userId == request.auth.uid) &&
+                       incoming().userId == existing().userId &&
+                       incoming().sourceType == existing().sourceType &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidHazardReport(incoming()) &&
+                       (
+                         // Owner or Admin override (including reopening or resolving)
+                         (
+                           (isRootOwner() || isAdmin()) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'updatedAt'])
+                         ) ||
+                         // Reporter action while not yet RESOLVED
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status != 'RESOLVED' &&
+                           (
+                             (
+                               existing().status == 'OPEN' &&
+                               incoming().status == 'IN_PROGRESS' &&
+                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'updatedAt'])
+                             ) ||
+                             (
+                               (existing().status == 'OPEN' || existing().status == 'IN_PROGRESS') &&
+                               incoming().status == 'RESOLVED' &&
+                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'updatedAt'])
+                             ) ||
+                             (
+                               incoming().status == existing().status &&
+                               incoming().diff(existing()).affectedKeys().hasOnly([
+                                 'areaName', 'hazardTitle', 'hazardCategory', 'riskLevel',
+                                 'ppeCompliance', 'recommendedAction', 'notes', 'updatedAt'
+                               ])
+                             )
+                           )
+                         )
+                       );
+
+      allow delete: if isValidId(reportId) && (
+        isRootOwner() ||
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid)
+      );
+    }
+
+    match /health_reports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isRootOwner() ||
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if hasCentralListAccess() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'employeeName', 'employeeCode', 'workArea',
+                         'shift', 'fitStatus', 'bodyTempCelsius', 'fatigueLevel',
+                         'heartRateBpm', 'symptoms', 'reviewed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'employeeName', 'employeeCode', 'workArea',
+                         'shift', 'fitStatus', 'bodyTempCelsius', 'fatigueLevel',
+                         'heartRateBpm', 'symptoms', 'notes', 'aiGuidance',
+                         'reviewed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().reviewed == false &&
+                       isValidHealthReport(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       (isRootOwner() || isAdmin() || existing().userId == request.auth.uid) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().reviewed == false &&
+                       isValidHealthReport(incoming()) &&
+                       (
+                         incoming().reviewed == true &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'updatedAt'])
+                       );
+
+      allow delete: if isValidId(reportId) && (
+        isRootOwner() ||
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid)
+      );
+    }
+  }
+}

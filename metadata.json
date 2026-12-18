@@ -1,0 +1,6 @@
+{
+  "name": "QM-GP K3",
+  "description": "Aplikasi identifikasi sumber bahaya keselamatan kerja industri berbasis kamera AI serta pelaporan kesehatan karyawan secara real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

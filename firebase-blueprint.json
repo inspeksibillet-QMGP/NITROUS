@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "EmployeeProfile": {
+      "title": "EmployeeProfile",
+      "description": "Authenticated employee profile and default industrial work area settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the employee."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the employee."
+        },
+        "employeeCode": {
+          "type": "string",
+          "description": "Employee badge or identification number."
+        },
+        "department": {
+          "type": "string",
+          "description": "Industrial department or division."
+        },
+        "workArea": {
+          "type": "string",
+          "description": "Default industrial zone or plant area."
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["PAGI", "SIANG", "MALAM"],
+          "description": "Default work shift."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "fullName", "employeeCode", "department", "workArea", "shift", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Owner or K3 Administrator record provisioned by the central Owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional work email label for display."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["OWNER", "ADMIN"],
+          "description": "Assigned administrative role."
+        },
+        "addedByUid": {
+          "type": "string",
+          "description": "UID of the Owner who granted this access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin record was updated."
+        }
+      },
+      "required": ["uid", "displayName", "role", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "HazardReport": {
+      "title": "HazardReport",
+      "description": "Occupational safety hazard identification report captured via camera AI or manual entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reporting employee."
+        },
+        "reporterName": {
+          "type": "string",
+          "description": "Display name of the reporting employee."
+        },
+        "areaName": {
+          "type": "string",
+          "description": "Industrial area or zone where the hazard was observed."
+        },
+        "hazardTitle": {
+          "type": "string",
+          "description": "Concise title summarizing the safety hazard."
+        },
+        "hazardCategory": {
+          "type": "string",
+          "enum": ["MEKANIS", "LISTRIK", "KIMIA", "KETINGGIAN", "KEBAKARAN", "APD", "ERGONOMI", "LINGKUNGAN"],
+          "description": "K3 hazard classification category."
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "description": "Assessed occupational risk severity."
+        },
+        "detectedHazards": {
+          "type": "array",
+          "description": "Bounded list of up to 10 specific hazard findings."
+        },
+        "ppeCompliance": {
+          "type": "string",
+          "description": "Assessment of personal protective equipment compliance."
+        },
+        "recommendedAction": {
+          "type": "string",
+          "description": "Recommended immediate K3 mitigation and corrective control."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional field notes from the reporter."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"],
+          "description": "Remediation lifecycle status of the hazard report."
+        },
+        "resolutionNote": {
+          "type": "string",
+          "description": "Optional note documenting corrective action taken."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["CAMERA_AI", "GALLERY_AI", "MANUAL"],
+          "description": "How the hazard report was created."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "reporterName",
+        "areaName",
+        "hazardTitle",
+        "hazardCategory",
+        "riskLevel",
+        "detectedHazards",
+        "ppeCompliance",
+        "recommendedAction",
+        "status",
+        "sourceType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HealthReport": {
+      "title": "HealthReport",
+      "description": "Real-time employee occupational health check-in and fit-to-work status report.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the employee."
+        },
+        "employeeName": {
+          "type": "string",
+          "description": "Full name of the employee."
+        },
+        "employeeCode": {
+          "type": "string",
+          "description": "Employee badge or identification number."
+        },
+        "workArea": {
+          "type": "string",
+          "description": "Assigned industrial work area."
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["PAGI", "SIANG", "MALAM"],
+          "description": "Active work shift."
+        },
+        "fitStatus": {
+          "type": "string",
+          "enum": ["FIT", "OBSERVATION", "UNFIT"],
+          "description": "Fit-to-work readiness status."
+        },
+        "bodyTempCelsius": {
+          "type": "number",
+          "description": "Measured body temperature in Celsius."
+        },
+        "fatigueLevel": {
+          "type": "integer",
+          "description": "Self-reported fatigue scale from 1 to 5."
+        },
+        "heartRateBpm": {
+          "type": "integer",
+          "description": "Resting heart rate in beats per minute."
+        },
+        "symptoms": {
+          "type": "array",
+          "description": "Bounded list of up to 12 reported symptoms."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional additional health complaints or notes."
+        },
+        "aiGuidance": {
+          "type": "string",
+          "description": "Optional K3 health guidance generated by AI."
+        },
+        "reviewed": {
+          "type": "boolean",
+          "description": "Whether the health check-in has been acknowledged/closed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "employeeName",
+        "employeeCode",
+        "workArea",
+        "shift",
+        "fitStatus",
+        "bodyTempCelsius",
+        "fatigueLevel",
+        "heartRateBpm",
+        "symptoms",
+        "reviewed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/EmployeeProfile" },
+      "description": "Employee profile and shift preferences readable by owner, central owner, or K3 admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized Owner and K3 Administrator registry managed by the bootstrapped Owner."
+    },
+    "/hazard_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/HazardReport" },
+      "description": "Central registry of K3 workplace hazard reports."
+    },
+    "/health_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/HealthReport" },
+      "description": "Employee real-time health check-in records accessible to owner employee, central owner, and K3 admins."
+    }
+  }
+}

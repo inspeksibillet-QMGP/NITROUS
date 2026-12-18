@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Siaga K3</string>
+    <string name="tagline_k3">Identifikasi Bahaya &amp; Kesehatan Kerja Real-Time</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="sign_out">Keluar Akun</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_scanner">Kamera K3</string>
+    <string name="nav_health">Kesehatan</string>
+    <string name="nav_history">Laporan</string>
+    <string name="central_db_connected">Database Pusat Terhubung • Live</string>
+    <string name="camera_permission_title">Izin Kamera Diperlukan</string>
+    <string name="camera_permission_desc">Aktifkan akses kamera untuk memindai sumber bahaya keselamatan kerja di area industri secara langsung.</string>
+    <string name="grant_camera_permission">Izinkan Kamera</string>
+    <string name="pick_from_gallery">Pilih Foto Area</string>
+    <string name="capture_hazard_photo">Pindai Bahaya</string>
+    <string name="save_hazard_report">Simpan ke Database Pusat</string>
+    <string name="submit_health_report">Kirim Laporan Kesehatan</string>
+    <string name="get_ai_health_guidance">Panduan K3 AI</string>
+</resources>
